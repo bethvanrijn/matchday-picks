@@ -1,5 +1,6 @@
 'use client'
 
+import { poolName } from '@/lib/pool'
 import { authClient } from '@/lib/auth-client'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
@@ -31,20 +32,15 @@ export function Header({
   return (
     <header className="border-b bg-card">
       <div className="container mx-auto flex h-16 items-center justify-between px-4">
-        <Link href="/" className="flex min-w-0 items-center gap-2">
+        <Link href="/" aria-label={poolName} className="flex min-w-0 items-center gap-2">
           <img
             src="/icon.svg"
-            alt="Koywe"
+            alt=""
             className="h-9 w-9 shrink-0 rounded-lg"
           />
           <span className="hidden whitespace-nowrap text-lg font-bold text-foreground min-[480px]:inline">
-            Prediction Markets
+            {poolName}
           </span>
-          <img
-            src="/koywe-logo.svg"
-            alt="Koywe"
-            className="mt-1 hidden h-5 md:block"
-          />
         </Link>
 
         {userName ? (
