@@ -4,7 +4,7 @@
 const PLACEHOLDER_RE = /^(\d+°|Ganador|Perdedor)\s/
 
 export function isPlaceholderTeam(team: string) {
-  return PLACEHOLDER_RE.test(team)
+  return team === 'Por definir' || PLACEHOLDER_RE.test(team)
 }
 
 export function hasPlaceholderTeams(match: {

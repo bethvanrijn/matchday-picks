@@ -13,18 +13,13 @@ of these hold (see `savePrediction` in `app/actions/predictions.ts`):
 Knockout fixtures are seeded with placeholder names, so they stay closed until
 their teams are known. **Filling in the real teams is what opens predictions.**
 
-That now happens automatically: whenever a result is saved, `resolveBracket()`
-(`lib/bracket.ts`) runs and:
-
-1. Resolves round-of-32 (`Dieciseisavos`) slots from the group standings once a
-   group is fully decided (reuses the existing `lib/simulation.ts` logic).
-2. Propagates `Ganador/Perdedor Partido N` into later rounds when match `N`
-   finishes. Match ids equal FIFA match numbers, so `Ganador Partido 73` → the
-   winner of match id 73.
-
-So group results → round-of-32 opens; round-of-32 results → round-of-16 opens;
-and so on, with no manual step. For edge cases (e.g. third-place allocation) the
-admin panel has a **"Definir Equipos (Eliminatorias)"** override.
+The stage lists in `tournament.json` determine standings and knockout scoring.
+Group and league tables use 3/1/0 points. Projections break ties by goal
+difference, goals scored, then name. Administrators confirm official positions
+when teams tie on points and allocate cross-group third places and drawn slots.
+A finished single match or a completed home-and-away tie can supply the winner
+or loser to a later match. Two-leg results use aggregate goals, then the second
+leg’s penalty scores. References use the fixture’s explicit match numbers.
 
 ## Scoring
 
@@ -67,8 +62,7 @@ admin panel). Placeholder (unresolved) knockout fixtures are simply skipped
 until their teams are known.
 
 ### Schedule with Upstash QStash
-1. Set env vars in Vercel: `CRON_SECRET`, `API_FOOTBALL_KEY`
-   (+ `API_FOOTBALL_LEAGUE`, `API_FOOTBALL_SEASON` if not the defaults).
+1. Set env vars in Vercel: `CRON_SECRET`, `THESPORTSDB_LEAGUE` and optionally `THESPORTSDB_SEASON` and `THESPORTSDB_KEY`.
 2. Create a QStash **schedule** targeting the deployed URL:
    ```bash
    curl -X POST https://qstash.upstash.io/v2/schedules/https://YOUR_APP/api/cron/sync-results \

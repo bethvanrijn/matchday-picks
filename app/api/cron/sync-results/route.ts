@@ -37,22 +37,18 @@ function authorized(req: Request): boolean {
 // on the (unique) team pairing across all fetched fixtures and use date only as
 // a tiebreaker for the rare case a pairing repeats (e.g. a knockout rematch).
 function findFixture(
-  match: { homeTeam: string; awayTeam: string; matchDate: Date },
+  match: { externalId: number | null; homeTeam: string; awayTeam: string; matchDate: Date },
   fixtures: Fixture[]
 ): Fixture | undefined {
   const h = normalizeTeam(match.homeTeam)
   const a = normalizeTeam(match.awayTeam)
-  const candidates = fixtures.filter((f) => {
-    const fh = normalizeTeam(f.homeName)
-    const fa = normalizeTeam(f.awayName)
-    return (fh === h && fa === a) || (fh === a && fa === h)
-  })
-  if (candidates.length <= 1) return candidates[0]
-  const t = match.matchDate.getTime()
-  return candidates.sort(
-    (x, y) =>
-      Math.abs(new Date(x.date).getTime() - t) - Math.abs(new Date(y.date).getTime() - t)
-  )[0]
+  if (match.externalId != null) return fixtures.find(f => f.fixtureId === match.externalId)
+  const time = match.matchDate.getTime()
+  const candidates = fixtures.filter(f =>
+    Math.abs(new Date(f.date).getTime() - time) < 2 * 86400000 &&
+    normalizeTeam(f.homeName) === h && normalizeTeam(f.awayName) === a
+  )
+  return candidates.length === 1 ? candidates[0] : undefined
 }
 
 // Days to fetch: each pending match's day plus the adjacent days, to absorb

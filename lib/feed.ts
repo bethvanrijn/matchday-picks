@@ -1,23 +1,6 @@
-// Results feed: TheSportsDB (free tier — no paid plan required).
-//
-// Env (all optional, sensible defaults):
-//   THESPORTSDB_KEY     - API key. Default '3' (free public key).
-//   THESPORTSDB_LEAGUE  - league id. Default '4429' (FIFA World Cup).
-//   THESPORTSDB_SEASON  - season. Default '2026'.
-//   THESPORTSDB_BASE    - base URL override (for tests/mocks).
-//
-// The reliable free endpoint is eventsday (a full day's fixtures), so the cron
-// fetches the specific days it has pending matches for. Team names come back in
-// English ("South Korea", "Bosnia-Herzegovina"); lib/team-names.ts maps our
-// Spanish names to them.
-//
-// Note: the free tier exposes no penalty-shootout field, so knockout ties come
-// through as a level score with null penalties — an admin sets the shootout
-// result so the bracket can advance. Regular results need no manual step.
-
 const KEY = process.env.THESPORTSDB_KEY || '3'
-const LEAGUE = process.env.THESPORTSDB_LEAGUE || '4429'
-const SEASON = process.env.THESPORTSDB_SEASON || '2026'
+const LEAGUE = process.env.THESPORTSDB_LEAGUE
+const SEASON = process.env.THESPORTSDB_SEASON
 const BASE = process.env.THESPORTSDB_BASE || 'https://www.thesportsdb.com/api/v1/json'
 
 // strStatus values that mean the match is over.
@@ -38,6 +21,7 @@ export type Fixture = {
 
 type RawEvent = {
   idEvent: string
+  strSeason?: string
   idLeague: string
   strTimestamp: string | null
   dateEvent: string | null
@@ -55,6 +39,7 @@ const toInt = (v: string | null): number | null => {
 }
 
 async function fetchDay(day: string): Promise<RawEvent[]> {
+  if (!LEAGUE) throw new Error('Configure THESPORTSDB_LEAGUE before syncing results')
   const url = `${BASE}/${KEY}/eventsday.php?d=${encodeURIComponent(day)}&l=${encodeURIComponent(LEAGUE)}`
   const res = await fetch(url, { cache: 'no-store' })
   if (!res.ok) {
@@ -62,7 +47,7 @@ async function fetchDay(day: string): Promise<RawEvent[]> {
   }
   const body = (await res.json()) as { events: RawEvent[] | null }
   // The `l` filter is unreliable on the free tier, so also filter by idLeague.
-  return (body.events || []).filter((e) => e.idLeague === LEAGUE)
+  return (body.events || []).filter((e) => e.idLeague === LEAGUE && (!SEASON || e.strSeason === SEASON))
 }
 
 function normalize(e: RawEvent): Fixture {

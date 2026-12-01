@@ -1,0 +1,37 @@
+[
+  {
+    "matchNumber": 10,
+    "homeTeam": "Puerto",
+    "awayTeam": "Norte",
+    "matchDate": "2032-06-01T18:00:00Z",
+    "stage": "Fase de Liga"
+  },
+  {
+    "matchNumber": 20,
+    "homeTeam": "Valle",
+    "awayTeam": "Sur",
+    "matchDate": "2032-06-02T18:00:00Z",
+    "stage": "Fase de Liga"
+  },
+  {
+    "matchNumber": 30,
+    "homeTeam": "Puerto",
+    "awayTeam": "Valle",
+    "matchDate": "2032-06-03T18:00:00Z",
+    "stage": "Playoffs"
+  },
+  {
+    "matchNumber": 40,
+    "homeTeam": "Valle",
+    "awayTeam": "Puerto",
+    "matchDate": "2032-06-04T18:00:00Z",
+    "stage": "Playoffs"
+  },
+  {
+    "matchNumber": 50,
+    "homeTeam": "Ganador Llave 30/40",
+    "awayTeam": "Por definir",
+    "matchDate": "2032-06-05T18:00:00Z",
+    "stage": "Final"
+  }
+]

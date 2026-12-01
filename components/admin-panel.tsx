@@ -1,5 +1,6 @@
 'use client'
 
+import tournament from '@/tournament.json'
 import { useState } from 'react'
 import {
   createMatch,
@@ -35,6 +36,9 @@ type Match = {
 
 export function AdminPanel({ matches }: { matches: Match[] }) {
   const [showAddForm, setShowAddForm] = useState(false)
+  const stages = [...tournament.groupStages, ...tournament.leagueStages, ...tournament.knockoutStages]
+  const [stage, setStage] = useState(stages[0])
+  const [addError, setAddError] = useState('')
   const [loading, setLoading] = useState(false)
   const [resolving, setResolving] = useState(false)
   const [resolveMsg, setResolveMsg] = useState<string | null>(null)
@@ -59,20 +63,27 @@ export function AdminPanel({ matches }: { matches: Match[] }) {
     e.preventDefault()
     setLoading(true)
 
-    const formData = new FormData(e.currentTarget)
-    await createMatch({
-      homeTeam: formData.get('homeTeam') as string,
-      awayTeam: formData.get('awayTeam') as string,
-      homeFlag: formData.get('homeFlag') as string,
-      awayFlag: formData.get('awayFlag') as string,
-      matchDate: new Date(formData.get('matchDate') as string),
-      stage: formData.get('stage') as string,
-      group: formData.get('group') as string || undefined,
-    })
-
-    setLoading(false)
-    setShowAddForm(false)
-    e.currentTarget.reset()
+    const form = e.currentTarget
+    const formData = new FormData(form)
+    setAddError('')
+    try {
+      await createMatch({
+        homeTeam: formData.get('homeTeam') as string,
+        awayTeam: formData.get('awayTeam') as string,
+        homeFlag: formData.get('homeFlag') as string,
+        awayFlag: formData.get('awayFlag') as string,
+        matchDate: new Date(formData.get('matchDate') as string),
+        stage: formData.get('stage') as string,
+        group: formData.get('group') as string || undefined,
+      })
+      form.reset()
+      setStage(stages[0])
+      setShowAddForm(false)
+    } catch {
+      setAddError('No se pudo guardar el partido. Revisa los datos e inténtalo otra vez.')
+    } finally {
+      setLoading(false)
+    }
   }
 
   const handleUpdateResult = async (
@@ -156,13 +167,18 @@ export function AdminPanel({ matches }: { matches: Match[] }) {
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="stage">Etapa</Label>
-                  <Input id="stage" name="stage" required placeholder="Ej: Fase de Grupos" />
+                  <select id="stage" name="stage" value={stage} onChange={e => setStage(e.target.value)} required className="w-full rounded-md border bg-background p-2">
+                    {stages.map(stage =>
+                      <option key={stage}>{stage}</option>
+                    )}
+                  </select>
                 </div>
-                <div className="space-y-2">
-                  <Label htmlFor="group">Grupo (opcional)</Label>
-                  <Input id="group" name="group" placeholder="Ej: A" />
-                </div>
+                {tournament.groupStages.includes(stage) && <div className="space-y-2">
+                  <Label htmlFor="group">Grupo</Label>
+                  <Input id="group" name="group" required placeholder="Ej: A" />
+                </div>}
               </div>
+              {addError && <p role="alert">{addError}</p>}
               <Button type="submit" disabled={loading}>
                 {loading ? 'Guardando...' : 'Agregar Partido'}
               </Button>
@@ -238,8 +254,8 @@ function MatchResultRow({
   const [saving, setSaving] = useState(false)
 
   const isKnockout = isEliminationStage(match.stage)
-  // Penalties only matter for a knockout match that ended level.
-  const showPens = isKnockout && homeScore !== '' && homeScore === awayScore
+  // A tie on aggregate can require penalties after a non-drawn second leg.
+  const showPens = isKnockout && homeScore !== '' && awayScore !== ''
 
   const handleSave = async () => {
     setSaving(true)
@@ -259,7 +275,7 @@ function MatchResultRow({
           {isKnockout && <Badge variant="outline">Eliminatoria</Badge>}
         </div>
         <p className="text-sm text-muted-foreground">
-          {format(new Date(match.matchDate), "d 'de' MMMM, HH:mm", { locale: es })}
+          Partido {match.id} · {format(new Date(match.matchDate), "d 'de' MMMM, HH:mm", { locale: es })}
         </p>
       </div>
       <div className="flex items-center gap-2">

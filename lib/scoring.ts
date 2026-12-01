@@ -1,3 +1,5 @@
+import tournament from '../tournament.json'
+
 // Pure scoring for a single prediction against a final result.
 //
 // Base points (all stages):
@@ -13,19 +15,8 @@
 // score therefore yields 3 + 5 + 1 (diff) + 1 (home) + 1 (away) = 11 on a
 // knockout match.
 
-// Stages that count as the elimination / knockout phase. Group stage is
-// "Fase de Grupos"; everything else is single-elimination.
-const ELIMINATION_STAGES = new Set([
-  'Dieciseisavos de Final',
-  'Octavos de Final',
-  'Cuartos de Final',
-  'Semifinal',
-  'Tercer Puesto',
-  'Final',
-])
-
 export function isEliminationStage(stage: string): boolean {
-  return ELIMINATION_STAGES.has(stage)
+  return tournament.knockoutStages.includes(stage)
 }
 
 export type ScorablePrediction = {

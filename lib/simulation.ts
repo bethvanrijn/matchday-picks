@@ -1,3 +1,7 @@
+import tournament from '../tournament.json'
+import { isEliminationStage } from './scoring'
+import { isPlaceholderTeam } from './match-utils'
+
 // Pure helpers to simulate the tournament from real results and a user's
 // predictions. Group standings use the winner for points (3/1/0); goals and
 // goal difference accumulate from real scores when a match is finished, or
@@ -179,12 +183,15 @@ export function simulateGroups(
   >()
 
   for (const m of matches) {
-    if (m.stage !== 'Fase de Grupos' || !m.group) continue
+    const group = tournament.leagueStages.includes(m.stage)
+      ? m.stage
+      : tournament.groupStages.includes(m.stage) ? m.group : null
+    if (!group) continue
 
-    const table = groups.get(m.group) ?? new Map<string, Standing>()
-    groups.set(m.group, table)
-    const count = counts.get(m.group) ?? { decided: 0, finished: 0, total: 0 }
-    counts.set(m.group, count)
+    const table = groups.get(group) ?? new Map<string, Standing>()
+    groups.set(group, table)
+    const count = counts.get(group) ?? { decided: 0, finished: 0, total: 0 }
+    counts.set(group, count)
     count.total++
 
     for (const [team, flag] of [
@@ -248,28 +255,20 @@ export type ResolvedSlot = {
   flag: string | null
 }
 
-export type Round32Match = {
+export type KnockoutMatch = {
+  stage: string
   id: number
   matchDate: Date
   home: ResolvedSlot
   away: ResolvedSlot
 }
 
-/**
- * Resolve the round-of-32 placeholders ("1° Grupo A", "3° Grupo A/B/C/D/F")
- * against the simulated standings. Third-place slots are filled with the
- * best 8 thirds, assigned to slots via backtracking over each slot's
- * allowed-groups constraint (FIFA's allocation, simplified).
- */
-export function simulateRound32(
+export function simulateKnockouts(
   matches: SimMatch[],
   groupSims: GroupSim[],
-  // The best-thirds → slot allocation (FIFA Annexe C) can't be reproduced
-  // exactly here, so the real bracket sets it by hand. The projection still
-  // shows a best-effort assignment (default true); the DB resolution passes
-  // false to leave third-place slots as placeholders for an admin to fill.
-  assignThirds = true
-): Round32Match[] {
+  // Project eligible third-place teams for display. Official allocations are manual.
+  projected = true
+): KnockoutMatch[] {
   const byGroup = new Map(groupSims.map((g) => [g.group, g]))
 
   // A group's order is only trustworthy once every match has an outcome
@@ -279,32 +278,15 @@ export function simulateRound32(
     return sim.standings[index] ?? null
   }
 
-  // Third-place allocation depends on WHICH 8 of the 12 groups' thirds qualify,
-  // so it can only be computed once EVERY group is decided. Resolving earlier
-  // (when just 8 groups are done) picks the wrong "best 8" and, because results
-  // are written incrementally, leaves stale/duplicate teams.
-  const allGroupsDecided =
-    groupSims.length > 0 && groupSims.every((g) => g.decided === g.total)
-
-  // best 8 third-placed teams across all groups
-  const thirds = allGroupsDecided
-    ? groupSims
-        .filter((g) => g.standings[2])
-        .map((g) => ({ group: g.group, row: g.standings[2] }))
-        .sort((a, b) => compareStandings(a.row, b.row))
-        .slice(0, 8)
-    : []
-
-  const r32 = matches
-    .filter((m) => m.stage === 'Dieciseisavos de Final')
+  const knockouts = matches.filter(m => isEliminationStage(m.stage))
     .sort((a, b) => a.matchDate.getTime() - b.matchDate.getTime())
 
   // collect third-place slots with their allowed groups
   const thirdSlots: { matchId: number; side: 'home' | 'away'; allowed: string[] }[] = []
-  for (const m of r32) {
+  for (const m of knockouts) {
     for (const side of ['home', 'away'] as const) {
       const name = side === 'home' ? m.homeTeam : m.awayTeam
-      const match3 = name.match(/^3° Grupo ([A-L/]+)$/)
+      const match3 = name.match(/^3° Grupo ([^/]+(?:\/[^/]+)+)$/)
       if (match3) {
         thirdSlots.push({
           matchId: m.id,
@@ -314,6 +296,13 @@ export function simulateRound32(
       }
     }
   }
+
+  const thirds = groupSims.every(g => g.decided === g.total)
+    ? groupSims.filter(g => g.standings[2])
+        .map(g => ({ group: g.group, row: g.standings[2] }))
+        .sort((a, b) => compareStandings(a.row, b.row))
+        .slice(0, thirdSlots.length)
+    : []
 
   // backtracking assignment: slot -> qualified third from an allowed group
   const assignment = new Map<string, { group: string; row: Standing }>()
@@ -328,24 +317,22 @@ export function simulateRound32(
       used.delete(t.group)
       assignment.delete(`${slot.matchId}:${slot.side}`)
     }
-    // leave the slot unresolved if no candidate fits
-    if (solve(i + 1, used)) return true
     return false
   }
-  if (assignThirds && thirds.length === 8) solve(0, new Set())
+  if (projected && thirds.length === thirdSlots.length) solve(0, new Set())
 
   const resolveSlot = (m: SimMatch, side: 'home' | 'away'): ResolvedSlot => {
     const label = side === 'home' ? m.homeTeam : m.awayTeam
     const flag = side === 'home' ? m.homeFlag : m.awayFlag
 
-    const first = label.match(/^1° Grupo ([A-L])$/)
-    if (first) {
-      const row = placeOf(first[1], 0)
-      return { label, team: row?.team ?? null, flag: row?.flag ?? null }
-    }
-    const second = label.match(/^2° Grupo ([A-L])$/)
-    if (second) {
-      const row = placeOf(second[1], 1)
+    const rank = label.match(/^(\d+)° Grupo ([^/]+)$/)
+    if (rank) {
+      const row = placeOf(rank[2], Number(rank[1]) - 1)
+      // Official tie-break criteria vary. An admin confirms tied qualifiers.
+      const tied = row && byGroup.get(rank[2])!.standings.some(
+        other => other.team !== row.team && other.points === row.points
+      )
+      if (!projected && tied) return { label, team: null, flag: null }
       return { label, team: row?.team ?? null, flag: row?.flag ?? null }
     }
     if (/^3° Grupo /.test(label)) {
@@ -353,11 +340,12 @@ export function simulateRound32(
       return { label, team: t?.row.team ?? null, flag: t?.row.flag ?? null }
     }
     // already a real team (admin filled it in)
-    return { label, team: label, flag }
+    return { label, team: isPlaceholderTeam(label) ? null : label, flag }
   }
 
-  return r32.map((m) => ({
+  return knockouts.map((m) => ({
     id: m.id,
+    stage: m.stage,
     matchDate: m.matchDate,
     home: resolveSlot(m, 'home'),
     away: resolveSlot(m, 'away'),

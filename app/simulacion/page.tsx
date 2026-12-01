@@ -6,7 +6,7 @@ import { getMatches, getUserPredictions } from '@/app/actions/predictions'
 import {
   computeStats,
   simulateGroups,
-  simulateRound32,
+  simulateKnockouts,
 } from '@/lib/simulation'
 import { Header } from '@/components/header'
 import { SimulationView } from '@/components/simulation-view'
@@ -48,7 +48,7 @@ export default async function SimulacionPage() {
           <div>
             <h1 className="text-3xl font-bold">Tu Simulacion</h1>
             <p className="text-sm text-muted-foreground">
-              Como va el Mundial y como terminaria con tus predicciones
+              Cómo va el torneo y cómo terminaría con tus predicciones
             </p>
           </div>
         </div>
@@ -129,11 +129,11 @@ export default async function SimulacionPage() {
         <SimulationView
           actual={{
             groups: groupsActual,
-            round32: simulateRound32(matches, groupsActual),
+            knockouts: simulateKnockouts(matches, groupsActual),
           }}
           predictions={{
             groups: groupsPred,
-            round32: simulateRound32(matches, groupsPred),
+            knockouts: simulateKnockouts(matches, groupsPred),
           }}
           hasResults={hasResults}
         />

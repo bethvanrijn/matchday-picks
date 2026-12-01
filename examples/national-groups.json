@@ -1,0 +1,39 @@
+[
+  {
+    "matchNumber": 10,
+    "homeTeam": "Azul",
+    "awayTeam": "Rojo",
+    "matchDate": "2032-06-01T18:00:00Z",
+    "stage": "Fase de Grupos",
+    "group": "A"
+  },
+  {
+    "matchNumber": 20,
+    "homeTeam": "Verde",
+    "awayTeam": "Oro",
+    "matchDate": "2032-06-02T18:00:00Z",
+    "stage": "Fase de Grupos",
+    "group": "B"
+  },
+  {
+    "matchNumber": 30,
+    "homeTeam": "1° Grupo A",
+    "awayTeam": "2° Grupo B",
+    "matchDate": "2032-06-03T18:00:00Z",
+    "stage": "Semifinal"
+  },
+  {
+    "matchNumber": 40,
+    "homeTeam": "1° Grupo B",
+    "awayTeam": "2° Grupo A",
+    "matchDate": "2032-06-04T18:00:00Z",
+    "stage": "Semifinal"
+  },
+  {
+    "matchNumber": 50,
+    "homeTeam": "Ganador Partido 30",
+    "awayTeam": "Ganador Partido 40",
+    "matchDate": "2032-06-05T18:00:00Z",
+    "stage": "Final"
+  }
+]

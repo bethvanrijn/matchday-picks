@@ -1,0 +1,10 @@
+{
+  "name": "Torneo",
+  "fixture": null,
+  "groupStages": ["Fase de Grupos"],
+  "leagueStages": ["Fase de Liga"],
+  "knockoutStages": [
+    "Playoffs", "Dieciseisavos de Final", "Octavos de Final",
+    "Cuartos de Final", "Semifinal", "Tercer Puesto", "Final"
+  ]
+}

@@ -1,5 +1,6 @@
 'use server'
 
+import tournament from '@/tournament.json'
 import { auth } from '@/lib/auth'
 import { requireAdmin } from '@/lib/admin'
 import { hasPlaceholderTeams, isPlaceholderTeam } from '@/lib/match-utils'
@@ -269,7 +270,13 @@ export async function createMatch(data: {
     throw new Error('Fecha invalida')
   }
 
-  await db.insert(matches).values(data)
+  const stage = data.stage.trim()
+  const group = data.group?.trim() || null
+  if (![...tournament.groupStages, ...tournament.leagueStages, ...tournament.knockoutStages].includes(stage)) {
+    throw new Error('Etapa desconocida')
+  }
+  if (tournament.groupStages.includes(stage) && !group) throw new Error('Grupo obligatorio')
+  await db.insert(matches).values({ ...data, stage, group, homeTeam: data.homeTeam.trim(), awayTeam: data.awayTeam.trim() })
   revalidatePath('/')
   revalidatePath('/admin')
 }

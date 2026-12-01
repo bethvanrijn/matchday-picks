@@ -1,5 +1,7 @@
 'use client'
 
+import tournament from '@/tournament.json'
+
 import { useEffect, useMemo, useState } from 'react'
 import { format } from 'date-fns'
 import { es } from 'date-fns/locale'
@@ -239,7 +241,7 @@ export function MatchesView({
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-2">
-        <h2 className="text-2xl font-bold">Partidos del Mundial 2026</h2>
+        <h2 className="text-2xl font-bold">Partidos · {tournament.name}</h2>
         <div className="flex shrink-0 items-center gap-1">
           {pastCount > 0 && (
             <Button
